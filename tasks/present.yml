@@ -34,9 +34,22 @@
     name: "{{ custom_package }}"
     state: present
 
-- name: Update netplan config
+- name: Cleanup network manager services
   when: system_packages_network_manager
-  ansible.builtin.include_tasks:
-    file: network_manager.yml
+  block:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Disable and mask obsolete services
+      become: true
+      loop: "{{ system_packages_disabled_services }}"
+      loop_control:
+        loop_var: "service"
+      when: service in ansible_facts.services.keys()
+      ansible.builtin.systemd_service:
+        name: "{{ service }}"
+        state: stopped
+        enabled: false
+        masked: true
 
 ...
